@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>المكتبة الإسلامية الذكية - تجربة قراءة ثورية</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        tajawal: ['Tajawal', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts & FontAwesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* CSS Variables for Dynamic Themes */
+        :root {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --accent: #059669;
+            --accent-hover: #047857;
+            --border-color: #e2e8f0;
+            --card-bg: #ffffff;
+        }
+
+        .theme-beige {
+            --bg-primary: #f5efe6;
+            --bg-secondary: #fdfbf7;
+            --text-main: #3e2723;
+            --text-muted: #795548;
+            --accent: #d84315;
+            --accent-hover: #bf360c;
+            --border-color: #e6dfd3;
+            --card-bg: #fdfbf7;
+        }
+
+        .theme-dark {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --accent: #10b981;
+            --accent-hover: #34d399;
+            --border-color: #334155;
+            --card-bg: #1e293b;
+        }
+
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .custom-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-hover);
+        }
+
+        /* Smart Ruler Styles */
+        #smartRuler {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 80px;
+            background: rgba(245, 239, 230, 0.15);
+            border-top: 3px solid var(--accent);
+            border-bottom: 3px solid var(--accent);
+            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.85);
+            pointer-events: none;
+            z-index: 40;
+            display: none;
+            transition: height 0.2s ease;
+        }
+
+        /* Grab handle for the ruler */
+        #rulerHandle {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 40px;
+            height: 40px;
+            background: var(--accent);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            pointer-events: auto;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            z-index: 50;
+        }
+        #rulerHandle:active {
+            cursor: grabbing;
+        }
+
+        /* Iframe overlay to allow dragging over it */
+        .iframe-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 30;
+            display: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+    <!-- Top Navigation Bar -->
+    <nav class="sticky top-0 z-50 backdrop-blur-md bg-opacity-90 border-b transition-colors duration-300" style="background-color: var(--bg-secondary); border-color: var(--border-color);">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <!-- Logo -->
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-lg animate-pulse" style="background: linear-gradient(135deg, var(--accent), var(--accent-hover));">
+                        <i class="fa-solid fa-book-quran text-2xl"></i>
+                    </div>
+                    <div>
+                        <span class="text-xl font-black tracking-wide" style="color: var(--text-main);">المكتبة الإسلامية</span>
+                        <span class="block text-xs font-bold uppercase tracking-widest" style="color: var(--accent);">الذكية v2.0</span>
+                    </div>
+                </div>
+
+                <!-- Search Bar (Desktop) -->
+                <div class="hidden md:flex flex-1 max-w-md mx-8">
+                    <div class="relative w-full">
+                        <input type="text" id="globalSearch" placeholder="ابحث عن الكتب، المؤلفين، أو المواضيع..." 
+                               class="w-full px-5 py-2.5 rounded-2xl border focus:ring-2 focus:outline-none transition-all duration-200"
+                               style="background-color: var(--bg-primary); border-color: var(--border-color); color: var(--text-main); --tw-ring-color: var(--accent);">
+                        <button onclick="triggerSearch()" class="absolute left-3 top-1/2 -translate-y-1/2 text-lg hover:scale-110 transition-transform" style="color: var(--accent);">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick Controls & Theme Switcher -->
+                <div class="flex items-center gap-3">
+                    <!-- Theme Selector -->
+                    <div class="flex bg-slate-200 dark:bg-slate-800 p-1 rounded-xl gap-1" style="background-color: var(--bg-primary);">
+                        <button onclick="setTheme('light')" class="w-8 h-8 rounded-lg flex items-center justify-center transition-all" title="الوضع المضيء">
+                            <i class="fa-solid fa-sun text-amber-500"></i>
+                        </button>
+                        <button onclick="setTheme('beige')" class="w-8 h-8 rounded-lg flex items-center justify-center transition-all" title="الوضع الدافئ (بيج)">
+                            <i class="fa-solid fa-eye text-orange-700"></i>
+                        </button>
+                        <button onclick="setTheme('dark')" class="w-8 h-8 rounded-lg flex items-center justify-center transition-all" title="الوضع الليلي">
+                            <i class="fa-solid fa-moon text-indigo-400"></i>
+                        </button>
+                    </div>
+
+                    <!-- Bookmarks Button -->
+                    <button onclick="toggleReadingHistory()" class="relative p-2.5 rounded-xl border hover:scale-105 transition-all" style="border-color: var(--border-color); color: var(--text-main);">
+                        <i class="fa-solid fa-bookmark text-xl"></i>
+                        <span id="bookmarkCount" class="absolute -top-1 -left-1 bg-red-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold">0</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Grid -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Welcome Hero Section -->
+        <div class="rounded-3xl p-8 mb-10 relative overflow-hidden shadow-xl border transition-all duration-300" style="background-color: var(--bg-secondary); border-color: var(--border-color);">
+            <div class="absolute -right-10 -bottom-10 opacity-10 text-9xl pointer-events-none">
+                <i class="fa-solid fa-mosque"></i>
+            </div>
+            <div class="relative z-10 max-w-2xl">
+                <span class="inline-block px-4 py-1.5 rounded-full text-xs font-bold mb-4 uppercase tracking-wider text-white" style="background-color: var(--accent);">مرحباً بك في واحة المعرفة</span>
+                <h1 class="text-3xl md:text-5xl font-extrabold mb-4 leading-tight">ابدأ رحلتك الإيمانية والفكرية اليوم</h1>
+                <p class="text-base md:text-lg mb-6 leading-relaxed" style="color: var(--text-muted);">
+                    مكتبة إسلامية متكاملة تتيح لك تصفح آلاف الكتب والمخطوطات مع أدوات تركيز ذكية وتخصيص كامل لراحة العين أثناء القراءة الطويلة.
+                </p>
+                <div class="flex flex-wrap gap-3">
+                    <a href="#categoriesSection" class="px-6 py-3 rounded-xl font-bold text-white shadow-lg transition-transform hover:-translate-y-0.5" style="background-color: var(--accent);">
+                        <i class="fa-solid fa-compass ml-2"></i>تصفح الأقسام
+                    </a>
+                    <button onclick="toggleReadingHistory()" class="px-6 py-3 rounded-xl font-bold border transition-all hover:bg-opacity-10" style="border-color: var(--accent); color: var(--accent);">
+                        <i class="fa-solid fa-clock-rotate-left ml-2"></i>تابع القراءة
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Saved / Active Reading Section (Dynamic) -->
+        <div id="activeReadingSection" class="hidden mb-10">
+            <div class="flex items-center gap-3 mb-6">
+                <span class="w-2.5 h-6 rounded-full" style="background-color: var(--accent);"></span>
+                <h2 class="text-2xl font-black">متابعة القراءة الحالية</h2>
+            </div>
+            <div id="activeReadingGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Injected via JS -->
+            </div>
+        </div>
+
+        <!-- Search Bar (Mobile Only) -->
+        <div class="block md:hidden mb-8">
+            <div class="relative w-full">
+                <input type="text" id="globalSearchMobile" placeholder="ابحث عن الكتب والمصنفات..." 
+                       class="w-full px-5 py-3 rounded-2xl border focus:ring-2 focus:outline-none transition-all duration-200"
+                       style="background-color: var(--bg-secondary); border-color: var(--border-color); color: var(--text-main); --tw-ring-color: var(--accent);">
+                <button onclick="triggerSearchMobile()" class="absolute left-3 top-1/2 -translate-y-1/2 text-lg" style="color: var(--accent);">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Categories and Books Section -->
+        <div id="categoriesSection" class="space-y-12">
+            <!-- Dynamic Sections will be injected here by JS -->
+            <div id="loadingLibrary" class="flex flex-col items-center justify-center py-20">
+                <div class="w-16 h-16 border-4 border-t-transparent rounded-full animate-spin mb-4" style="border-color: var(--accent); border-top-color: transparent;"></div>
+                <p class="font-bold text-lg" style="color: var(--text-muted);">جاري تحميل أرفف المكتبة الذكية...</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Reading History / Bookmarks Drawer -->
+    <div id="historyDrawer" class="fixed inset-y-0 right-0 w-full max-w-md z-[100] shadow-2xl transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col" style="background-color: var(--bg-secondary);">
+        <div class="p-6 border-b flex items-center justify-between" style="border-color: var(--border-color);">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-bookmark text-xl" style="color: var(--accent);"></i>
+                <h3 class="text-xl font-bold">سجل القراءة والإشارات المرجعية</h3>
+            </div>
+            <button onclick="toggleReadingHistory()" class="text-2xl hover:scale-110 transition-transform"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="historyList" class="flex-1 overflow-y-auto p-6 space-y-4">
+            <!-- Injected dynamically -->
+            <div class="text-center py-10 text-slate-400">
+                <i class="fa-regular fa-folder-open text-5xl mb-3 block"></i>
+                لا توجد كتب محفوظة حالياً. ابدأ القراءة لتظهر هنا!
+            </div>
+        </div>
+        <div class="p-6 border-t" style="border-color: var(--border-color);">
+            <button onclick="clearAllHistory()" class="w-full py-3 rounded-xl text-white font-bold transition-transform hover:-translate-y-0.5" style="background-color: #ef4444;">
+                <i class="fa-solid fa-trash-can ml-2"></i>مسح السجل بالكامل
+            </button>
+        </div>
+    </div>
+
+    <!-- Fullscreen Advanced Reader Modal -->
+    <div id="readerModal" class="fixed inset-0 z-[110] hidden flex-col transition-all duration-300" style="background-color: var(--bg-primary);">
+        
+        <!-- Reader Header -->
+        <header class="h-16 border-b flex items-center justify-between px-4 md:px-8 z-50" style="background-color: var(--bg-secondary); border-color: var(--border-color);">
+            <div class="flex items-center gap-3 max-w-xs md:max-w-md">
+                <button onclick="closeReader()" class="text-xl p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+                <h2 id="readerBookTitle" class="font-bold text-sm md:text-base truncate">عنوان الكتاب الجاري قراءته حالياً</h2>
+            </div>
+
+            <!-- Quick Controls -->
+            <div class="flex items-center gap-2">
+                <!-- Smart Ruler Toggle -->
+                <button onclick="toggleSmartRuler()" id="rulerToggleBtn" class="px-3 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-2 transition-all" style="border-color: var(--border-color);">
+                    <i class="fa-solid fa-eye-slash"></i>
+                    <span class="hidden sm:inline">مسطرة التركيز</span>
+                </button>
+
+                <!-- Save Progress Button -->
+                <button onclick="promptSavePage()" class="px-3 py-1.5 rounded-lg text-white text-xs font-bold flex items-center gap-2 transition-all" style="background-color: var(--accent);">
+                    <i class="fa-solid fa-bookmark"></i>
+                    <span class="hidden sm:inline">حفظ الصفحة</span>
+                </button>
+
+                <!-- Fullscreen Toggle -->
+                <button onclick="toggleFullscreen()" class="p-2 rounded-lg border hidden md:inline-block" style="border-color: var(--border-color);">
+                    <i class="fa-solid fa-expand"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Reader Main Workspace -->
+        <div class="flex-1 flex flex-col md:flex-row overflow-hidden relative">
+            
+            <!-- Sidebar Controls (Collapsible on mobile) -->
+            <aside class="w-full md:w-64 border-l p-4 flex flex-col gap-6 overflow-y-auto" style="background-color: var(--bg-secondary); border-color: var(--border-color);">
+                <!-- Reading Progress Tracker -->
+                <div>
+                    <h4 class="font-bold text-xs uppercase tracking-wider mb-3" style="color: var(--text-muted);">تقدم القراءة الحالي</h4>
+                    <div class="bg-slate-100 dark:bg-slate-800 p-3 rounded-xl">
+                        <div class="flex justify-between text-xs mb-2">
+                            <span>الصفحة المحفوظة:</span>
+                            <span id="savedPageBadge" class="font-bold text-emerald-600">لم تحفظ بعد</span>
+                        </div>
+                        <div class="w-full bg-slate-300 rounded-full h-1.5">
+                            <div id="readingProgressBar" class="h-1.5 rounded-full" style="width: 0%; background-color: var(--accent);"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Focus Ruler Controls -->
+                <div class="border-t pt-4" style="border-color: var(--border-color);">
+                    <h4 class="font-bold text-xs uppercase tracking-wider mb-3" style="color: var(--text-muted);">إعدادات مسطرة القراءة</h4>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="text-xs block mb-1">ارتفاع المسطرة (مجال الرؤية)</label>
+                            <input type="range" min="40" max="250" value="80" oninput="adjustRulerHeight(this.value)" class="w-full accent-emerald-600">
+                        </div>
+                        <div>
+                            <label class="text-xs block mb-1">تعتيم الخلفية المحيطة</label>
+                            <input type="range" min="40" max="98" value="85" oninput="adjustRulerOpacity(this.value)" class="w-full accent-emerald-600">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Easy eye comfort adjustments inside reader -->
+                <div class="border-t pt-4" style="border-color: var(--border-color);">
+                    <h4 class="font-bold text-xs uppercase tracking-wider mb-3" style="color: var(--text-muted);">إضاءة الغرفة والقراءة</h4>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="setTheme('light')" class="py-2 text-xs rounded-lg border text-center font-bold" style="border-color: var(--border-color);">نهاري</button>
+                        <button onclick="setTheme('beige')" class="py-2 text-xs rounded-lg border text-center font-bold" style="border-color: var(--border-color); background-color: #f5efe6; color: #3e2723;">دافئ</button>
+                        <button onclick="setTheme('dark')" class="py-2 text-xs rounded-lg border text-center font-bold bg-slate-900 text-white" style="border-color: var(--border-color);">ليلي</button>
+                    </div>
+                </div>
+
+                <!-- Quick Help Tip -->
+                <div class="mt-auto p-3 rounded-xl text-xs leading-relaxed border border-dashed" style="border-color: var(--border-color); color: var(--text-muted);">
+                    <i class="fa-solid fa-circle-info text-amber-500 ml-1"></i>
+                    يمكنك سحب مسطرة التركيز الذهبي للأعلى والأسفل مباشرة بإصبعك أو الماوس لتظليل الأسطر المجاورة والتركيز التام على السطر الحالي.
+                </div>
+            </aside>
+
+            <!-- Book Viewport Wrapper -->
+            <div class="flex-1 h-full relative" id="iframeContainer">
+                <!-- Smart Ruler Element -->
+                <div id="smartRuler">
+                    <div id="rulerHandle">
+                        <i class="fa-solid fa-arrows-up-down"></i>
+                    </div>
+                </div>
+
+                <!-- Transparent Drag Overlay (Crucial for dragging over iframe) -->
+                <div class="iframe-overlay" id="iframeOverlay"></div>
+
+                <!-- Native Archive Embed Frame -->
+                <iframe id="bookReaderFrame" class="w-full h-full border-none" src="" allowfullscreen></iframe>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="mt-auto border-t py-8 text-center" style="background-color: var(--bg-secondary); border-color: var(--border-color);">
+        <p class="text-sm" style="color: var(--text-muted);">
+            &copy; 2024 المكتبة الإسلامية الذكية. جميع الحقوق محفوظة. تم التطوير بشغف لخدمة طلاب العلم والباحثين.
+        </p>
+    </footer>
+
+    <!-- Core Scripts -->
+    <script>
+        // --- System State Management ---
+        const API_BASE = 'https://archive.org/advancedsearch.php';
+        
+        const CATEGORIES = [
+            {
+                id: 'quran',
+                title: 'القرآن الكريم وعلومه',
+                icon: '📖',
+                query: '(title:(القرآن) OR title:(مصحف) OR subject:(Quran)) AND mediatype:texts',
+                page: 1,
+                books: []
+            },
+            {
+                id: 'hadith',
+                title: 'كتب الحديث الشريف والسنن',
+                icon: '🕌',
+                query: '(title:(صحيح) OR title:(سنن) OR title:(مسند) OR subject:(Hadith)) AND mediatype:texts',
+                page: 1,
+                books: []
+            },
+            {
+                id: 'history',
+                title: 'السيرة النبوية والتاريخ الإسلامي',
+                icon: '📜',
+                query: '(title:(قصص الأنبياء) OR title:(سيرة) OR title:(تاريخ الإسلام)) AND mediatype:texts',
+                page: 1,
+                books: []
+            },
+            {
+                id: 'fiqh',
+                title: 'الفقه وأصول الشريعة الإسلامية',
+                icon: '🎓',
+                query: '(title:(فقه) OR title:(عقيدة) OR title:(شرح)) AND mediatype:texts',
+                page: 1,
+                books: []
+            }
+        ];
+
+        // Local Storage State
+        let state = {
+            theme: localStorage.getItem('library-theme') || 'light',
+            readingHistory: JSON.parse(localStorage.getItem('library-history')) || [],
+            currentBook: null,
+            rulerActive: false,
+            rulerY: 150,
+            rulerHeight: 80,
+            rulerOpacity: 0.85
+        };
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            setTheme(state.theme);
+            initCategories();
+            updateHistoryUI();
+            setupRulerDragging();
+        });
+
+        // --- Theme Manager ---
+        function setTheme(themeName) {
+            state.theme = themeName;
+            localStorage.setItem('library-theme', themeName);
+            
+            // Clear themes
+            document.body.classList.remove('theme-beige', 'theme-dark');
+            
+            if (themeName === 'beige') {
+                document.body.classList.add('theme-beige');
+            } else if (themeName === 'dark') {
+                document.body.classList.add('theme-dark');
+            }
+        }
+
+        // --- Dynamic UI Categories Builder ---
+        function initCategories() {
+            const container = document.getElementById('categoriesSection');
+            container.innerHTML = ''; // Clear loading spinner
+
+            CATEGORIES.forEach(cat => {
+                const section = document.createElement('section');
+                section.className = 'space-y-6';
+                section.innerHTML = `
+                    <div class="flex items-center justify-between border-b pb-3" style="border-color: var(--border-color);">
+                        <div class="flex items-center gap-3">
+                            <div class="text-3xl">${cat.icon}</div>
+                            <h3 class="text-2xl font-black">${cat.title}</h3>
+                        </div>
+                        <button onclick="fetchBooksForCategory('${cat.id}')" class="text-xs font-bold px-4 py-2 rounded-xl border hover:bg-opacity-10 transition-all" style="border-color: var(--accent); color: var(--accent);">
+                            <i class="fa-solid fa-arrows-rotate ml-1"></i> تحميل المزيد
+                        </button>
+                    </div>
+                    <div class="relative">
+                        <!-- Horizontal Scroll Container -->
+                        <div class="flex gap-6 overflow-x-auto pb-4 scroll-smooth snap-x" id="scroller-${cat.id}">
+                            <!-- Dynamic Cards -->
+                        </div>
+                    </div>
+                `;
+                container.appendChild(section);
+                
+                // Load Initial Books
+                fetchBooksForCategory(cat.id);
+            });
+        }
+
+        // --- API Fetching with Caching & Filtering ---
+        async function fetchBooksForCategory(catId) {
+            const category = CATEGORIES.find(c => c.id === catId);
+            const scroller = document.getElementById(`scroller-${catId}`);
+            
+            // Add skeleton/loading placeholder inside the horizontal scroller
+            const loader = document.createElement('div');
+            loader.className = 'flex gap-4 p-4';
+            loader.innerHTML = Array(4).fill(0).map(() => `
+                <div class="min-w-[200px] w-[200px] h-[320px] rounded-2xl animate-pulse bg-slate-200 dark:bg-slate-800"></div>
+            `).join('');
+            scroller.appendChild(loader);
+
+            try {
+                const params = new URLSearchParams({
+                    q: category.query,
+                    fl: ['identifier', 'title', 'creator', 'downloads', 'description'],
+                    sort: ['downloads desc'],
+                    rows: '10',
+                    page: category.page,
+                    output: 'json'
+                });
+
+                const res = await fetch(`${API_BASE}?${params.toString()}`);
+                const data = await res.json();
+                
+                loader.remove(); // Remove skeletons
+
+                if (data.response && data.response.docs) {
+                    const validBooks = filterRawBooks(data.response.docs);
+                    category.books = [...category.books, ...validBooks];
+                    renderBooks(validBooks, scroller);
+                    category.page++;
+                }
+            } catch (err) {
+                console.error("Error fetching category:", catId, err);
+                loader.remove();
+                scroller.innerHTML += `<div class="p-4 text-red-500 font-bold">عذراً، فشل الاتصال بالخادم الرئيسي للمكتبة.</div>`;
+            }
+        }
+
+        // --- Robust Arabic-First Filter ---
+        function filterRawBooks(books) {
+            return books.filter(book => {
+                if (!book.title) return false;
+                const arabicRegex = /[\u0600-\u06FF]/;
+                if (!arabicRegex.test(book.title)) return false; // Arabic characters constraint
+                if (/^\d+$/.test(book.title)) return false; // Exclude pure numbers
+                return book.title.length > 3;
+            });
+        }
+
+        // --- Card Renderer ---
+        function renderBooks(books, container) {
+            books.forEach(book => {
+                const card = document.createElement('div');
+                card.className = 'min-w-[200px] w-[200px] custom-card rounded-2xl overflow-hidden shadow-md flex flex-col transition-all duration-300 hover:-translate-y-2 hover:shadow-xl cursor-pointer snap-start';
+                
+                const imgUrl = `https://archive.org/services/img/${book.identifier}`;
+                const title = book.title;
+                const author = book.creator ? (Array.isArray(book.creator) ? book.creator[0] : book.creator) : 'مؤلف مجهول';
+
+                card.innerHTML = `
+                    <div class="h-56 bg-slate-100 relative overflow-hidden flex items-center justify-center">
+                        <img src="${imgUrl}" class="w-full h-full object-cover transition-transform duration-500 hover:scale-110" alt="${title}" onerror="this.src='https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=400&q=80'">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 hover:opacity-100 transition-opacity flex items-end p-3">
+                            <span class="text-xs text-white font-bold"><i class="fa-solid fa-book-open ml-1"></i> اقرأ الآن</span>
+                        </div>
+                    </div>
+                    <div class="p-4 flex-1 flex flex-col justify-between">
+                        <div>
+                            <h4 class="font-bold text-sm line-clamp-2 mb-1" title="${title}">${title}</h4>
+                            <p class="text-xs line-clamp-1" style="color: var(--text-muted);">✍️ ${author}</p>
+                        </div>
+                        <div class="mt-3 pt-2 border-t flex justify-between items-center text-[10px]" style="border-color: var(--border-color); color: var(--text-muted);">
+                            <span><i class="fa-solid fa-cloud-arrow-down ml-1"></i> نشط</span>
+                            <span class="font-bold" style="color: var(--accent);"><i class="fa-regular fa-star"></i> مميز</span>
+                        </div>
+                    </div>
+                `;
+                card.onclick = () => openBookInReader(book.identifier, title, author);
+                container.appendChild(card);
+            });
+        }
+
+        // --- Advanced Reader Engine ---
+        function openBookInReader(id, title, author) {
+            state.currentBook = { id, title, author, savedPage: 1 };
+            
+            // Set Titles
+            document.getElementById('readerBookTitle').textContent = title;
+            
+            // Build Iframe Source (Using BookReader Embed with custom UI parameters)
+            const iframe = document.getElementById('bookReaderFrame');
+            iframe.src = `https://archive.org/embed/${id}?ui=embed`;
+
+            // Check if there is previously saved progress
+            const existingProgress = state.readingHistory.find(b => b.id === id);
+            if (existingProgress) {
+                state.currentBook.savedPage = existingProgress.savedPage;
+                document.getElementById('savedPageBadge').textContent = `صفحة ${existingProgress.savedPage}`;
+                document.getElementById('readingProgressBar').style.width = `${Math.min(existingProgress.savedPage, 100)}%`;
+            } else {
+                document.getElementById('savedPageBadge').textContent = 'لم تحفظ بعد';
+                document.getElementById('readingProgressBar').style.width = `0%`;
+            }
+
+            // Show Modal with Animation
+            const modal = document.getElementById('readerModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+
+            // Add to History
+            addToHistory(id, title, author);
+        }
+
+        function closeReader() {
+            const modal = document.getElementById('readerModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('bookReaderFrame').src = ''; // Kill performance footprint
+            document.body.style.overflow = 'auto';
+            disableRuler();
+        }
+
+        // --- Reading History & State Preservation ---
+        function addToHistory(id, title, author) {
+            // Remove duplication
+            state.readingHistory = state.readingHistory.filter(b => b.id !== id);
+            
+            // Add new
+            state.readingHistory.unshift({
+                id,
+                title,
+                author,
+                savedPage: state.currentBook.savedPage || 1,
+                timestamp: new Date().getTime()
+            });
+
+            localStorage.setItem('library-history', JSON.stringify(state.readingHistory));
+            updateHistoryUI();
+        }
+
+        function updateHistoryUI() {
+            const list = document.getElementById('historyList');
+            const activeGrid = document.getElementById('activeReadingGrid');
+            const activeSection = document.getElementById('activeReadingSection');
+            const countBadge = document.getElementById('bookmarkCount');
+
+            countBadge.textContent = state.readingHistory.length;
+
+            if (state.readingHistory.length === 0) {
+                list.innerHTML = `
+                    <div class="text-center py-10 text-slate-400">
+                        <i class="fa-regular fa-folder-open text-5xl mb-3 block"></i>
+                        لا توجد كتب محفوظة حالياً.
+                    </div>
+                `;
+                activeSection.classList.add('hidden');
+                return;
+            }
+
+            // Render History Drawer List
+            list.innerHTML = state.readingHistory.map(book => `
+                <div class="p-4 rounded-xl border flex gap-3 items-center hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer" style="border-color: var(--border-color);" onclick="openBookInReader('${book.id}', '${book.title}', '${book.author}')">
+                    <div class="w-10 h-10 rounded-lg flex items-center justify-center text-white font-bold" style="background-color: var(--accent);">
+                        <i class="fa-solid fa-book"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h5 class="font-bold text-sm truncate">${book.title}</h5>
+                        <p class="text-xs truncate" style="color: var(--text-muted);">${book.author}</p>
+                        <span class="inline-block mt-1 bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 rounded font-bold">وصلت للصفحة: ${book.savedPage}</span>
+                    </div>
+                    <button onclick="event.stopPropagation(); deleteHistoryItem('${book.id}')" class="text-red-500 hover:scale-110 p-2"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            `).join('');
+
+            // Render Active Reading Grid on Homepage
+            activeSection.classList.remove('hidden');
+            activeGrid.innerHTML = state.readingHistory.slice(0, 3).map(book => `
+                <div class="custom-card p-5 rounded-2xl flex gap-4 items-center shadow-sm relative overflow-hidden border" style="border-color: var(--border-color);">
+                    <div class="w-16 h-20 bg-slate-100 rounded-lg overflow-hidden flex-shrink-0">
+                        <img src="https://archive.org/services/img/${book.id}" class="w-full h-full object-cover">
+                    </div>
+                    <div class="flex-grow min-w-0">
+                        <h4 class="font-bold text-sm truncate mb-1">${book.title}</h4>
+                        <p class="text-xs mb-3" style="color: var(--text-muted);">✍️ ${book.author}</p>
+                        <div class="flex justify-between items-center">
+                            <button onclick="openBookInReader('${book.id}', '${book.title}', '${book.author}')" class="text-xs font-bold text-white px-3 py-1.5 rounded-lg transition-transform hover:scale-105" style="background-color: var(--accent);">
+                                <i class="fa-solid fa-play ml-1"></i> استئناف القراءة
+                            </button>
+                            <span class="text-[11px] font-bold" style="color: var(--accent);">الصفحة: ${book.savedPage}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function deleteHistoryItem(id) {
+            state.readingHistory = state.readingHistory.filter(b => b.id !== id);
+            localStorage.setItem('library-history', JSON.stringify(state.readingHistory));
+            updateHistoryUI();
+        }
+
+        function clearAllHistory() {
+            if (confirm('هل أنت متأكد من رغبتك في مسح سجل القراءة بالكامل؟')) {
+                state.readingHistory = [];
+                localStorage.setItem('library-history', JSON.stringify([]));
+                updateHistoryUI();
+            }
+        }
+
+        function toggleReadingHistory() {
+            const drawer = document.getElementById('historyDrawer');
+            drawer.classList.toggle('translate-x-full');
+        }
+
+        // --- Custom Progress Tracker (Direct User Input) ---
+        function promptSavePage() {
+            const pageNum = prompt("أدخل رقم الصفحة الحالية التي وصلت إليها لحفظها:", state.currentBook.savedPage || 1);
+            if (pageNum !== null && !isNaN(pageNum) && pageNum > 0) {
+                state.currentBook.savedPage = parseInt(pageNum);
+                document.getElementById('savedPageBadge').textContent = `صفحة ${pageNum}`;
+                document.getElementById('readingProgressBar').style.width = `${Math.min(pageNum, 100)}%`;
+                
+                // Update Storage
+                addToHistory(state.currentBook.id, state.currentBook.title, state.currentBook.author);
+            }
+        }
+
+        // --- Smart Focus Ruler Engine ---
+        const ruler = document.getElementById('smartRuler');
+        const handle = document.getElementById('rulerHandle');
+        const overlay = document.getElementById('iframeOverlay');
+        const container = document.getElementById('iframeContainer');
+
+        function toggleSmartRuler() {
+            state.rulerActive = !state.rulerActive;
+            const btn = document.getElementById('rulerToggleBtn');
+            
+            if (state.rulerActive) {
+                ruler.style.display = 'block';
+                btn.style.backgroundColor = 'var(--accent)';
+                btn.style.color = '#ffffff';
+                btn.innerHTML = `<i class="fa-solid fa-eye"></i> <span class="hidden sm:inline">إيقاف المسطرة</span>`;
+            } else {
+                disableRuler();
+            }
+        }
+
+        function disableRuler() {
+            state.rulerActive = false;
+            ruler.style.display = 'none';
+            const btn = document.getElementById('rulerToggleBtn');
+            if (btn) {
+                btn.style.backgroundColor = 'transparent';
+                btn.style.color = 'var(--text-main)';
+                btn.innerHTML = `<i class="fa-solid fa-eye-slash"></i> <span class="hidden sm:inline">مسطرة التركيز</span>`;
+            }
+        }
+
+        function adjustRulerHeight(val) {
+            state.rulerHeight = val;
+            ruler.style.height = `${val}px`;
+        }
+
+        function adjustRulerOpacity(val) {
+            state.rulerOpacity = val / 100;
+            ruler.style.boxShadow = `0 0 0 9999px rgba(0, 0, 0, ${state.rulerOpacity})`;
+        }
+
+        // --- Grab-and-Drag Physics Logic ---
+        function setupRulerDragging() {
+            let isDragging = false;
+
+            const startDrag = () => {
+                isDragging = true;
+                overlay.style.display = 'block'; // Block iframe interactions to allow smooth dragging
+            };
+
+            const endDrag = () => {
+                isDragging = false;
+                overlay.style.display = 'none'; // Restore iframe interactions
+            };
+
+            const drag = (e) => {
+                if (!isDragging) return;
+                
+                const containerRect = container.getBoundingClientRect();
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                let relativeY = clientY - containerRect.top;
+
+                // Boundaries constraint
+                if (relativeY < 0) relativeY = 0;
+                if (relativeY > containerRect.height) relativeY = containerRect.height;
+
+                ruler.style.top = `${relativeY - (state.rulerHeight / 2)}px`;
+            };
+
+            // Touch events
+            handle.addEventListener('touchstart', startDrag);
+            window.addEventListener('touchend', endDrag);
+            window.addEventListener('touchmove', drag);
+
+            // Mouse events
+            handle.addEventListener('mousedown', startDrag);
+            window.addEventListener('mouseup', endDrag);
+            window.addEventListener('mousemove', drag);
+        }
+
+        // --- Fullscreen API Utilities ---
+        function toggleFullscreen() {
+            const doc = document.documentElement;
+            if (!document.fullscreenElement) {
+                doc.requestFullscreen().catch(err => console.error(err));
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        // --- Advanced Search Engine ---
+        function triggerSearch() {
+            const query = document.getElementById('globalSearch').value.trim();
+            if (query) executeSearch(query);
+        }
+
+        function triggerSearchMobile() {
+            const query = document.getElementById('globalSearchMobile').value.trim();
+            if (query) executeSearch(query);
+        }
+
+        async function executeSearch(query) {
+            const container = document.getElementById('categoriesSection');
+            container.innerHTML = `
+                <div class="flex flex-col items-center justify-center py-20">
+                    <div class="w-16 h-16 border-4 border-t-transparent rounded-full animate-spin mb-4" style="border-color: var(--accent); border-top-color: transparent;"></div>
+                    <p class="font-bold text-lg">جاري البحث في الأرشيف الإسلامي عن: "${query}"...</p>
+                </div>
+            `;
+
+            try {
+                const params = new URLSearchParams({
+                    q: `(title:(${query}) OR subject:(${query})) AND mediatype:texts`,
+                    fl: ['identifier', 'title', 'creator', 'downloads'],
+                    sort: ['downloads desc'],
+                    rows: '24',
+                    output: 'json'
+                });
+
+                const res = await fetch(`${API_BASE}?${params.toString()}`);
+                const data = await res.json();
+
+                if (data.response && data.response.docs && data.response.docs.length > 0) {
+                    const validBooks = filterRawBooks(data.response.docs);
+                    
+                    container.innerHTML = `
+                        <div class="flex items-center justify-between border-b pb-3 mb-6" style="border-color: var(--border-color);">
+                            <h3 class="text-2xl font-black">نتائج البحث عن: ${query} (${validBooks.length} كتاب)</h3>
+                            <button onclick="initCategories()" class="text-xs font-bold px-4 py-2 rounded-xl border hover:bg-opacity-10 transition-all" style="border-color: var(--accent); color: var(--accent);">
+                                <i class="fa-solid fa-house ml-1"></i> العودة للمكتبة الرئيسية
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6" id="searchResultsGrid"></div>
+                    `;
+
+                    const resultsGrid = document.getElementById('searchResultsGrid');
+                    renderBooks(validBooks, resultsGrid);
+                } else {
+                    container.innerHTML = `
+                        <div class="text-center py-20">
+                            <i class="fa-regular fa-face-frown text-6xl mb-4 text-amber-500"></i>
+                            <h3 class="text-2xl font-bold mb-2">لم نجد أي نتائج متطابقة</h3>
+                            <p class="text-slate-500 mb-6">جرب استخدام كلمات بديلة أو تحقق من صحة الإملاء.</p>
+                            <button onclick="initCategories()" class="px-6 py-2.5 text-white font-bold rounded-xl transition-all" style="background-color: var(--accent);">العودة للرئيسية</button>
+                        </div>
+                    `;
+                }
+            } catch (err) {
+                console.error("Search Error:", err);
+                container.innerHTML = `<div class="p-4 text-red-500 font-bold text-center">حدث خطأ أثناء الاتصال بالخادم. حاول مجدداً.</div>`;
+            }
+        }
+
+        // Trigger search on Enter Key
+        document.getElementById('globalSearch').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') triggerSearch();
+        });
+        document.getElementById('globalSearchMobile').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') triggerSearchMobile();
+        });
+    </script>
+</body>
+</html>
