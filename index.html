@@ -1,3 +1,5 @@
+
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" class="scroll-smooth">
 <head>
@@ -104,14 +106,14 @@
             position: absolute;
             left: 0;
             right: 0;
-            height: 80px;
+            height: 140px;
             background: rgba(245, 239, 230, 0.08);
             border-top: 3px solid var(--accent);
             border-bottom: 3px solid var(--accent);
             pointer-events: none;
             z-index: 40;
             display: none;
-            transition: height 0.2s ease;
+            transition: height 0.2s ease, top 0.3s ease, bottom 0.3s ease, transform 0.3s ease;
         }
 
         /* Desktop specific mask for smart ruler */
@@ -127,38 +129,18 @@
             }
         }
 
-        /* Grab handle for the ruler */
-        #rulerHandle {
-            position: absolute;
-            right: 10px;
-            top: 50%;
-            transform: translateY(-50%);
-            width: 36px;
-            height: 36px;
-            background: var(--accent);
-            color: white;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: grab;
-            pointer-events: auto;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-            z-index: 50;
-        }
-        #rulerHandle:active {
-            cursor: grabbing;
-        }
-
-        /* Iframe overlay to allow dragging over it */
-        .iframe-overlay {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 30;
-            display: none;
+        /* Landscape Mode Optimization */
+        @media (max-height: 500px) and (orientation: landscape) {
+            #readerModal header {
+                height: 44px !important;
+            }
+            #readerBookAuthor {
+                display: none;
+            }
+            #settingsDrawer {
+                max-width: 100% !important;
+                width: 100% !important;
+            }
         }
     </style>
 </head>
@@ -231,25 +213,41 @@
 
             <!-- Smart Ruler Customization -->
             <div class="border-t pt-4" style="border-color: var(--border-color);">
-                <label class="block text-xs font-bold uppercase tracking-wider mb-3" style="color: var(--text-muted);">مسطرة التركيز الذهبي</label>
+                <div class="flex items-center justify-between mb-3">
+                    <label class="block text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">مسطرة التركيز الذهبي</label>
+                    <button onclick="resetRulerToDefault()" class="text-[10px] font-bold text-red-500 hover:underline flex items-center gap-1">
+                        <i class="fa-solid fa-rotate-left"></i> إعادة الضبط
+                    </button>
+                </div>
                 <div class="space-y-4">
-                    <button onclick="toggleRulerAndClose()" class="w-full py-2.5 text-xs font-bold rounded-xl border flex items-center justify-center gap-2 transition-all" style="border-color: var(--border-color);">
-                        <i class="fa-solid fa-eye"></i>
+                    <button onclick="toggleRulerAndClose()" class="w-full py-2.5 text-xs font-bold rounded-xl border flex items-center justify-center gap-2 transition-all" style="border-color: var(--border-color); background-color: var(--bg-primary);">
+                        <i class="fa-solid fa-eye" id="rulerBtnIcon"></i>
                         <span id="rulerBtnText">تشغيل مسطرة التركيز</span>
                     </button>
+                    
+                    <!-- Position Selector -->
+                    <div>
+                        <span class="block text-xs mb-1.5" style="color: var(--text-muted);">موقع المسطرة على الشاشة</span>
+                        <div class="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+                            <button onclick="setRulerPosition('top')" id="posBtn-top" class="py-1.5 text-xs rounded-lg text-center font-bold transition-all">أعلى</button>
+                            <button onclick="setRulerPosition('middle')" id="posBtn-middle" class="py-1.5 text-xs rounded-lg text-center font-bold transition-all">منتصف</button>
+                            <button onclick="setRulerPosition('bottom')" id="posBtn-bottom" class="py-1.5 text-xs rounded-lg text-center font-bold transition-all">أسفل</button>
+                        </div>
+                    </div>
+
                     <div>
                         <div class="flex justify-between text-xs mb-1">
                             <span>ارتفاع المسطرة (مجال الرؤية)</span>
-                            <span id="rulerHeightVal">80px</span>
+                            <span id="rulerHeightVal">140px</span>
                         </div>
-                        <input type="range" min="40" max="220" value="80" oninput="adjustRulerHeight(this.value)" class="w-full accent-emerald-600">
+                        <input type="range" id="rulerHeightSlider" min="40" max="250" value="140" oninput="adjustRulerHeight(this.value)" class="w-full accent-emerald-600">
                     </div>
                     <div>
                         <div class="flex justify-between text-xs mb-1">
                             <span>تعتيم الخلفية المحيطة</span>
                             <span id="rulerOpacityVal">80%</span>
                         </div>
-                        <input type="range" min="20" max="95" value="80" oninput="adjustRulerOpacity(this.value)" class="w-full accent-emerald-600">
+                        <input type="range" id="rulerOpacitySlider" min="20" max="95" value="80" oninput="adjustRulerOpacity(this.value)" class="w-full accent-emerald-600">
                     </div>
                 </div>
             </div>
@@ -400,21 +398,14 @@
                 <!-- Live Help Tip -->
                 <div class="p-3 rounded-xl text-xs leading-relaxed border border-dashed text-slate-500" style="border-color: var(--border-color);">
                     <i class="fa-solid fa-circle-info text-amber-500 ml-1"></i>
-                    يمكنك سحب مسطرة التركيز الذهبي للأعلى والأسفل مباشرة بإصبعك أو الماوس لتظليل الأسطر المجاورة والتركيز التام على السطر الحالي.
+                    يمكنك تعديل ارتفاع وموقع مسطرة التركيز الذهبي من قائمة الإعدادات لتظليل الأسطر المجاورة والتركيز التام على السطر الحالي أثناء القراءة.
                 </div>
             </aside>
 
             <!-- Book Viewport Wrapper (100% on mobile to maximize viewport) -->
             <div class="flex-1 h-full relative bg-slate-900" id="iframeContainer">
                 <!-- Smart Ruler Element -->
-                <div id="smartRuler" class="active-mask">
-                    <div id="rulerHandle">
-                        <i class="fa-solid fa-arrows-up-down text-sm"></i>
-                    </div>
-                </div>
-
-                <!-- Transparent Drag Overlay (Crucial for dragging over iframe) -->
-                <div class="iframe-overlay" id="iframeOverlay"></div>
+                <div id="smartRuler" class="active-mask"></div>
 
                 <!-- Native Archive Embed Frame -->
                 <iframe id="bookReaderFrame" class="w-full h-full border-none bg-white" src="" allowfullscreen></iframe>
@@ -474,11 +465,18 @@
             theme: localStorage.getItem('library-theme') || 'light',
             readingHistory: JSON.parse(localStorage.getItem('library-history')) || [],
             currentBook: null,
-            rulerActive: false,
-            rulerY: 150,
-            rulerHeight: 80,
-            rulerOpacity: 0.80
+            rulerActive: localStorage.getItem('library-ruler-active') === 'true',
+            rulerPosition: localStorage.getItem('library-ruler-position') || 'middle',
+            rulerHeight: parseInt(localStorage.getItem('library-ruler-height')) || 140,
+            rulerOpacity: parseFloat(localStorage.getItem('library-ruler-opacity')) || 0.80
         };
+
+        function saveRulerState() {
+            localStorage.setItem('library-ruler-active', state.rulerActive);
+            localStorage.setItem('library-ruler-position', state.rulerPosition);
+            localStorage.setItem('library-ruler-height', state.rulerHeight);
+            localStorage.setItem('library-ruler-opacity', state.rulerOpacity);
+        }
 
         // Device Detection Helper
         function isMobileDevice() {
@@ -490,7 +488,8 @@
             setTheme(state.theme);
             initCategories();
             updateHistoryUI();
-            setupRulerDragging();
+            applyRulerStyles();
+            updateRulerUIControls();
             detectAndAdaptDevice();
             
             // Adjust on resize
@@ -500,16 +499,10 @@
         // --- Device-Specific UI Adaptation ---
         function detectAndAdaptDevice() {
             const badge = document.getElementById('deviceModeBadge');
-            const rulerEl = document.getElementById('smartRuler');
             
             if (isMobileDevice()) {
                 badge.textContent = "هاتف محمول (وضع مخصص)";
                 badge.className = "inline-block px-3 py-1 rounded-full text-xs font-bold text-white bg-amber-600";
-                
-                // For mobile, disable ruler by default or scale it down to prevent covering small screens
-                if (state.rulerActive) {
-                    adjustRulerHeight(50); // smaller focus height on mobile
-                }
             } else {
                 badge.textContent = "حاسوب / شاشة كبيرة";
                 badge.className = "inline-block px-3 py-1 rounded-full text-xs font-bold text-white bg-emerald-600";
@@ -709,6 +702,10 @@
                 if (progress) progress.style.width = `0%`;
             }
 
+            // Apply current ruler state
+            applyRulerStyles();
+            updateRulerUIControls();
+
             // Show Modal with Animation
             const modal = document.getElementById('readerModal');
             modal.classList.remove('hidden');
@@ -839,92 +836,140 @@
 
         // --- Smart Focus Ruler Engine ---
         const ruler = document.getElementById('smartRuler');
-        const handle = document.getElementById('rulerHandle');
-        const overlay = document.getElementById('iframeOverlay');
-        const container = document.getElementById('iframeContainer');
 
         function toggleSmartRuler() {
             state.rulerActive = !state.rulerActive;
-            const btn = document.getElementById('rulerQuickToggleBtn');
-            const drawerBtnText = document.getElementById('rulerBtnText');
-            
+            saveRulerState();
+            applyRulerStyles();
+            updateRulerUIControls();
+        }
+
+        function disableRuler() {
+            state.rulerActive = false;
+            saveRulerState();
+            applyRulerStyles();
+            updateRulerUIControls();
+        }
+
+        function setRulerPosition(pos) {
+            state.rulerPosition = pos;
+            saveRulerState();
+            applyRulerStyles();
+            updateRulerUIControls();
+        }
+
+        function adjustRulerHeight(val) {
+            state.rulerHeight = parseInt(val);
+            saveRulerState();
+            applyRulerStyles();
+            const label = document.getElementById('rulerHeightVal');
+            if (label) label.textContent = `${val}px`;
+            const slider = document.getElementById('rulerHeightSlider');
+            if (slider) slider.value = val;
+        }
+
+        function adjustRulerOpacity(val) {
+            state.rulerOpacity = val / 100;
+            saveRulerState();
+            applyRulerStyles();
+            const label = document.getElementById('rulerOpacityVal');
+            if (label) label.textContent = `${val}%`;
+            const slider = document.getElementById('rulerOpacitySlider');
+            if (slider) slider.value = val;
+        }
+
+        function resetRulerToDefault() {
+            state.rulerPosition = 'middle';
+            state.rulerHeight = 140;
+            state.rulerOpacity = 0.80;
+            saveRulerState();
+            applyRulerStyles();
+            updateRulerUIControls();
+        }
+
+        function applyRulerStyles() {
+            const ruler = document.getElementById('smartRuler');
+            if (!ruler) return;
+
+            // Height
+            ruler.style.height = `${state.rulerHeight}px`;
+
+            // Opacity / Mask shadow
+            ruler.style.boxShadow = `0 0 0 9999px rgba(0, 0, 0, ${state.rulerOpacity})`;
+
+            // Position
+            if (state.rulerPosition === 'top') {
+                ruler.style.top = '15%';
+                ruler.style.bottom = 'auto';
+                ruler.style.transform = 'none';
+            } else if (state.rulerPosition === 'bottom') {
+                ruler.style.top = 'auto';
+                ruler.style.bottom = '15%';
+                ruler.style.transform = 'none';
+            } else { // middle
+                ruler.style.top = '50%';
+                ruler.style.bottom = 'auto';
+                ruler.style.transform = 'translateY(-50%)';
+            }
+
+            // Visibility
             if (state.rulerActive) {
                 ruler.style.display = 'block';
+            } else {
+                ruler.style.display = 'none';
+            }
+        }
+
+        function updateRulerUIControls() {
+            // Update position buttons
+            ['top', 'middle', 'bottom'].forEach(pos => {
+                const btn = document.getElementById(`posBtn-${pos}`);
+                if (btn) {
+                    if (state.rulerPosition === pos) {
+                        btn.className = "py-1.5 text-xs rounded-lg text-center font-bold bg-emerald-600 text-white shadow-sm";
+                    } else {
+                        btn.className = "py-1.5 text-xs rounded-lg text-center font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700";
+                    }
+                }
+            });
+
+            // Update sliders and labels
+            const heightSlider = document.getElementById('rulerHeightSlider');
+            if (heightSlider) heightSlider.value = state.rulerHeight;
+            const heightVal = document.getElementById('rulerHeightVal');
+            if (heightVal) heightVal.textContent = `${state.rulerHeight}px`;
+
+            const opacitySlider = document.getElementById('rulerOpacitySlider');
+            if (opacitySlider) opacitySlider.value = Math.round(state.rulerOpacity * 100);
+            const opacityVal = document.getElementById('rulerOpacityVal');
+            if (opacityVal) opacityVal.textContent = `${Math.round(state.rulerOpacity * 100)}%`;
+
+            // Update toggle buttons
+            const btn = document.getElementById('rulerQuickToggleBtn');
+            const drawerBtnText = document.getElementById('rulerBtnText');
+            const drawerBtnIcon = document.getElementById('rulerBtnIcon');
+
+            if (state.rulerActive) {
                 if (btn) {
                     btn.style.backgroundColor = 'var(--accent)';
                     btn.style.color = '#ffffff';
                     btn.innerHTML = `<i class="fa-solid fa-eye text-sm"></i> <span class="hidden md:inline">تعطيل المسطرة</span>`;
                 }
                 if (drawerBtnText) drawerBtnText.textContent = "إيقاف مسطرة التركيز";
+                if (drawerBtnIcon) {
+                    drawerBtnIcon.className = "fa-solid fa-eye-slash";
+                }
             } else {
-                disableRuler();
+                if (btn) {
+                    btn.style.backgroundColor = 'transparent';
+                    btn.style.color = 'var(--text-main)';
+                    btn.innerHTML = `<i class="fa-solid fa-eye-slash text-sm"></i> <span class="hidden md:inline">مسطرة التركيز</span>`;
+                }
+                if (drawerBtnText) drawerBtnText.textContent = "تشغيل مسطرة التركيز";
+                if (drawerBtnIcon) {
+                    drawerBtnIcon.className = "fa-solid fa-eye";
+                }
             }
-        }
-
-        function disableRuler() {
-            state.rulerActive = false;
-            ruler.style.display = 'none';
-            const btn = document.getElementById('rulerQuickToggleBtn');
-            const drawerBtnText = document.getElementById('rulerBtnText');
-            if (btn) {
-                btn.style.backgroundColor = 'transparent';
-                btn.style.color = 'var(--text-main)';
-                btn.innerHTML = `<i class="fa-solid fa-eye-slash text-sm"></i> <span class="hidden md:inline">مسطرة التركيز</span>`;
-            }
-            if (drawerBtnText) drawerBtnText.textContent = "تشغيل مسطرة التركيز";
-        }
-
-        function adjustRulerHeight(val) {
-            state.rulerHeight = val;
-            ruler.style.height = `${val}px`;
-            const label = document.getElementById('rulerHeightVal');
-            if (label) label.textContent = `${val}px`;
-        }
-
-        function adjustRulerOpacity(val) {
-            state.rulerOpacity = val / 100;
-            ruler.style.boxShadow = `0 0 0 9999px rgba(0, 0, 0, ${state.rulerOpacity})`;
-            const label = document.getElementById('rulerOpacityVal');
-            if (label) label.textContent = `${val}%`;
-        }
-
-        // --- Grab-and-Drag Logic ---
-        function setupRulerDragging() {
-            let isDragging = false;
-
-            const startDrag = () => {
-                isDragging = true;
-                overlay.style.display = 'block'; // Block iframe interactions to allow dragging
-            };
-
-            const endDrag = () => {
-                isDragging = false;
-                overlay.style.display = 'none'; // Restore iframe interactions
-            };
-
-            const drag = (e) => {
-                if (!isDragging) return;
-                
-                const containerRect = container.getBoundingClientRect();
-                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-                let relativeY = clientY - containerRect.top;
-
-                // Boundaries constraint
-                if (relativeY < 0) relativeY = 0;
-                if (relativeY > containerRect.height) relativeY = containerRect.height;
-
-                ruler.style.top = `${relativeY - (state.rulerHeight / 2)}px`;
-            };
-
-            // Touch events
-            handle.addEventListener('touchstart', startDrag);
-            window.addEventListener('touchend', endDrag);
-            window.addEventListener('touchmove', drag);
-
-            // Mouse events
-            handle.addEventListener('mousedown', startDrag);
-            window.addEventListener('mouseup', endDrag);
-            window.addEventListener('mousemove', drag);
         }
 
         // --- Advanced Search Engine ---
